@@ -1,9 +1,6 @@
 name: Daily Bank Finance News Brief
 
 on:
-  schedule:
-    # UTC 23:00 = 08:00 KST the next day.
-    - cron: "0 23 * * *"
   workflow_dispatch:
 
 concurrency:
