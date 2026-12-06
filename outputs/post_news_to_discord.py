@@ -379,7 +379,9 @@ def post_message(webhook_url: str, payload: dict[str, Any], timeout: int, sleep:
         print(f"Discord 요청 크기 초과: 거부된 기사 {len(embeds)}건을 두 메시지로 나눠 전송합니다.", flush=True)
         post_message(webhook_url, {**payload, "embeds": embeds[:midpoint]}, timeout, sleep)
         time.sleep(sleep)
-        post_message(webhook_url, {**payload, "embeds": embeds[midpoint:]}, timeout, sleep)
+        continuation = {**payload, "embeds": embeds[midpoint:]}
+        continuation.pop("content", None)
+        post_message(webhook_url, continuation, timeout, sleep)
 
 
 def build_messages(grouped: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
@@ -400,13 +402,14 @@ def build_messages(grouped: dict[str, list[dict[str, Any]]]) -> list[dict[str, A
         if not items:
             continue
         embeds = [build_embed(item, category) for item in items]
-        content = f"**{category}** {len(items)}건"
-        message = {"content": content, "allowed_mentions": {"parse": []}}
-        # Reserve space for the part number when sizing the request.
-        chunks = chunk_embeds(embeds, {**message, "content": f"{content} ({len(items)}/{len(items)})"})
-        for index, chunk in enumerate(chunks, start=1):
-            suffix = f" ({index}/{len(chunks)})" if len(chunks) > 1 else ""
-            messages.append({**message, "content": f"{content}{suffix}", "embeds": chunk})
+        content = f"**{category}** · 총 {len(items)}건"
+        message = {"allowed_mentions": {"parse": []}}
+        chunks = chunk_embeds(embeds, {**message, "content": content})
+        for index, chunk in enumerate(chunks):
+            payload = {**message, "embeds": chunk}
+            if index == 0:
+                payload["content"] = content
+            messages.append(payload)
     return messages
 
 
